@@ -7,7 +7,7 @@ There are certain situations where generating an authentication token is not nec
 Please note, this example only addresses connection concerns, please see other examples for information on sending messages, routing conversations, etc.
 
 ```javascript
-const Agent = require('./../../lib/AgentSDK');
+const Agent = require('node-agent-sdk').AgentSDK;
 
 class StayConnectedAgent extends Agent {
     constructor(conf) {
