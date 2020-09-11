@@ -4,6 +4,8 @@ It is important to note that when the Agent object is instantiated it will immed
 
 There are certain situations where generating an authentication token is not necessary and could potentially cause undue burden on liveperson. The code below shows how to avoid these unnecessary calls.
 
+Please note, this example only addresses connection concerns, please see other example for information on sending messages, routing conversations, etc.
+
 ```javascript
 const Agent = require('./../../lib/AgentSDK');
 
