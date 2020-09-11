@@ -17,50 +17,9 @@ class StayConnectedAgent extends Agent {
 
         this.on('connected', this.onConnected.bind(this));
 
-        this.on('error', (err) => {
-            // 401 means that the authentication step failed
-            // If you encounter a 401, please check your credentials and configurations
-            if (err && err.code === 401) {
-                return;
-            }
+        this.on('error', this.onError.bind(this));
 
-            // Other errors with codes less than 1000 indicate problems with the initial http calls during authentication
-            // Since they may occur before authentication is complete, reconnect with a token generation
-            if (err && err.code < 1000) {
-                this.reconnectWithDelay(false);
-            }
-        });
-
-        /**
-         * Closed events occur when the websocket connection to the Messaging Service is terminated
-         * The parameter of the event is the close code for the WS connection
-         * it indicates whether or not the authentication token needs to be recreated
-         */
-        this.on('closed', (code) => {
-            // Stop the keep alive
-            if (this._pingClock) clearInterval(this._pingClock);
-            
-            // reconnect, control reauthentication based on error code
-            switch (code) {
-                // Authentication issue
-                case 4401:
-                case 4407:
-                case 1011:
-                    this.reconnectWithDelay(false); // regenerate token
-                    break;
-                // Non-authentication issue
-                default:
-                    this.reconnectWithDelay(true); // do not regenerate token
-                    break;
-            }
-        });
-    }
-
-    reconnectWithDelay(skipTokenGeneration = false) {
-        // attempt reconnect after 10 seconds
-        setTimeout(() => {
-            this.reconnect(skipTokenGeneration);
-        }, 10000);
+        this.on('closed', this.onClosed.bind(this));
     }
 
     onConnected() {
@@ -73,5 +32,50 @@ class StayConnectedAgent extends Agent {
         this._pingClock = setInterval(this.getClock, 30000);
     }
 
+    onError(err) {
+        // 401 means that the authentication step failed
+        // If you encounter a 401, please check your credentials and configurations
+        if (err && err.code === 401) {
+            return;
+        }
+
+        // Other errors with codes less than 1000 indicate problems with the initial http calls during authentication
+        // Since they may occur before authentication is complete, reconnect with a token generation
+        if (err && err.code < 1000) {
+            this.reconnectWithDelay(false);
+        }
+    }
+
+    /**
+     * Closed events occur when the websocket connection to the Messaging Service is terminated
+     * The parameter of the event is the close code for the WS connection
+     * it indicates whether or not the authentication token needs to be recreated
+     */
+    onClosed(code) {
+        // Stop the keep alive
+        if (this._pingClock) clearInterval(this._pingClock);
+
+        // reconnect, control reauthentication based on error code
+        switch (code) {
+            // Authentication issue
+            case 4401:
+            case 4407:
+            case 1011:
+                this.reconnectWithDelay(false); // regenerate token
+                break;
+            // Non-authentication issue
+            default:
+                this.reconnectWithDelay(true); // do not regenerate token
+                break;
+        }
+    }
+
+
+    reconnectWithDelay(skipTokenGeneration = false) {
+        // attempt reconnect after 10 seconds
+        setTimeout(() => {
+            this.reconnect(skipTokenGeneration);
+        }, 10000);
+    }
 }
 ```
