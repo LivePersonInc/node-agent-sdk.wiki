@@ -17,10 +17,6 @@ class StayConnectedAgent extends Agent {
 
         this.on('connected', this.onConnected.bind(this));
 
-        /**
-         * Error events come from many sources
-         * In this example, we are handling errors related to HTTP REST APIs
-         */
         this.on('error', (err) => {
             // 401 means that the authentication step failed
             // If you encounter a 401, please check your credentials and configurations
@@ -36,8 +32,9 @@ class StayConnectedAgent extends Agent {
         });
 
         /**
-         * Closed events are associated with WS connections to the Messaging Service
-         * The parameter of the event is the close code for the WS connections
+         * Closed events occur when the websocket connection to the Messaging Service is terminated
+         * The parameter of the event is the close code for the WS connection
+         * it indicates whether or not the authentication token needs to be recreated
          */
         this.on('closed', (code) => {
             // Stop the keep alive
