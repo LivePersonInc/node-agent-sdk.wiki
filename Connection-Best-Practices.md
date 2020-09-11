@@ -1,12 +1,14 @@
-```javascript
-/*
- * This demo is an example of how you handle reconnection errors in Node Agent SDK
- * This example includes:
- * * Retry examples when error events are encountered
- * * Retry examples when closed events are encountered
- *
- */
+Below is an example of current recommended best practices for using Node Agent SDK to connect and stay connected to Live Person Messaging Service.
 
+It is important to note that when the Agent object is instantiated it will immediately execute a multi-step connection process, this includes several http requests to generate an authentication token, the SDK then attempts to establish a websocket connection to the messaging service. The example below shows our current recommended best practices for handling any errors that occur during this process.
+
+There are certain situations where generating an authentication token is not necessary and could potentially cause undue burden on liveperson. The code below shows how to avoid these unnecessary calls.
+
+This example includes:
+Retry examples when error events are encountered
+Retry examples when closed events are encountered
+
+```javascript
 const Agent = require('./../../lib/AgentSDK');
 
 
@@ -48,7 +50,7 @@ class StayConnectedAgent extends Agent {
                 case 4401:
                 case 4407:
                 case 1011:
-                    this.reconnectWithDelay(); // regenerate token
+                    this.reconnectWithDelay(false); // regenerate token
                     break;
                 // Non-authentication issue
                 default:
