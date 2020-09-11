@@ -1,8 +1,8 @@
-Below is an example of current recommended best practices for using Node Agent SDK to connect and stay connected to Live Person Messaging Service.
+Below is an example of recommended best practices for using Node Agent SDK to connect and stay connected to LivePerson Messaging Service.
 
 It is important to note that when the Agent object is instantiated it will immediately execute a multi-step connection process, this includes several http requests to generate an authentication token, the SDK then attempts to establish a websocket connection to the messaging service. The example below shows our current recommended best practices for handling any errors that occur during this process.
 
-There are certain situations where generating an authentication token is not necessary and could potentially cause undue burden on liveperson. The code below shows how to avoid these unnecessary calls.
+There are certain situations where generating an authentication token is not necessary and could potentially cause undue burden on LivePerson. The code below shows how to avoid these unnecessary calls.
 
 Please note, this example only addresses connection concerns, please see other examples for information on sending messages, routing conversations, etc.
 
