@@ -1,4 +1,12 @@
-```
+```javascript
+/*
+ * This demo is an example of how you handle reconnection errors in Node Agent SDK
+ * This example includes:
+ * * Retry examples when error events are encountered
+ * * Retry examples when closed events are encountered
+ *
+ */
+
 const Agent = require('./../../lib/AgentSDK');
 
 
@@ -10,22 +18,32 @@ class StayConnectedAgent extends Agent {
 
         this.on('connected', this.onConnected.bind(this));
 
-        this.on('error', (err, context) => {
-            // 401
-            // Please check your credentials
+        /**
+         * Error events come from many sources
+         * In this example, we are handling errors related to HTTP REST APIs
+         */
+        this.on('error', (err) => {
+            // NodeAgentSDK is designed to keep your bearer token valid for as long as the lifetime of the application
+            // If you encounter a 401, please check your credentials and configurations
             if (err && err.code === 401) {
                 return;
             }
 
-            // HTTP Error
+            // Errors with error codes less than 1000 are HTTP errors
+            // When HTTP errors are encountered in this case, we should try to reconnect with a token generation
             if (err && err.code < 1000) {
-                this.reconnectWithDelay();
+                this.reconnectWithDelay(false);
             }
         });
-        
+
+        /**
+         * Closed events are associated with WS connections to the Messaging Service
+         * The parameter of the event is the close code for the WS connections
+         */
         this.on('closed', (code) => {
+            // Stop the get clock
             if (this._pingClock) clearInterval(this._pingClock);
-            switch (data) {
+            switch (code) {
                 // Authentication issue
                 case 4401:
                 case 4407:
@@ -43,17 +61,18 @@ class StayConnectedAgent extends Agent {
     reconnectWithDelay(skipTokenGeneration = false) {
         setTimeout(() => {
             this.reconnect(skipTokenGeneration);
-        }, 10000);
+        }, 1000);
     }
 
     onConnected() {
         // Make subscriptions, set online, etc
+        // Refer to examples/MyCoolAgent.js for more information
 
-        // start the keep alive process
+        // Start the keep alive process
         this._pingClock = setInterval(this.getClock, 30000);
     }
 
 }
 
-module.exports = StayConnectedAgent;
+module.exports = MyCoolAgent;
 ```
