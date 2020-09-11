@@ -4,13 +4,8 @@ It is important to note that when the Agent object is instantiated it will immed
 
 There are certain situations where generating an authentication token is not necessary and could potentially cause undue burden on liveperson. The code below shows how to avoid these unnecessary calls.
 
-This example includes:
-Retry examples when error events are encountered
-Retry examples when closed events are encountered
-
 ```javascript
 const Agent = require('./../../lib/AgentSDK');
-
 
 class StayConnectedAgent extends Agent {
     constructor(conf) {
@@ -43,8 +38,10 @@ class StayConnectedAgent extends Agent {
          * The parameter of the event is the close code for the WS connections
          */
         this.on('closed', (code) => {
-            // Stop the get clock
+            // Stop the keep alive
             if (this._pingClock) clearInterval(this._pingClock);
+            
+            // reconnect, control reauthentication based on error code
             switch (code) {
                 // Authentication issue
                 case 4401:
@@ -67,14 +64,14 @@ class StayConnectedAgent extends Agent {
     }
 
     onConnected() {
-        // Make subscriptions, set online, etc
+        // TODO Make subscriptions, set online, etc
         // Refer to examples/MyCoolAgent.js for more information
 
         // Start the keep alive process
+        // all connections to messaging service need to have at least one active request per minute
+        // getClock is a quick no-op to achieve this
         this._pingClock = setInterval(this.getClock, 30000);
     }
 
 }
-
-module.exports = MyCoolAgent;
 ```
