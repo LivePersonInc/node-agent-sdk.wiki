@@ -22,14 +22,14 @@ class StayConnectedAgent extends Agent {
          * In this example, we are handling errors related to HTTP REST APIs
          */
         this.on('error', (err) => {
-            // NodeAgentSDK is designed to keep your bearer token valid for as long as the lifetime of the application
+            // 401 means that the authentication step failed
             // If you encounter a 401, please check your credentials and configurations
             if (err && err.code === 401) {
                 return;
             }
 
-            // Errors with error codes less than 1000 are HTTP errors
-            // When HTTP errors are encountered in this case, we should try to reconnect with a token generation
+            // Other errors with codes less than 1000 indicate problems with the initial http calls during authentication
+            // Since they may occur before authentication is complete, reconnect with a token generation
             if (err && err.code < 1000) {
                 this.reconnectWithDelay(false);
             }
