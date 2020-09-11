@@ -58,9 +58,10 @@ class StayConnectedAgent extends Agent {
     }
 
     reconnectWithDelay(skipTokenGeneration = false) {
+        // attempt reconnect after 10 seconds
         setTimeout(() => {
             this.reconnect(skipTokenGeneration);
-        }, 1000);
+        }, 10000);
     }
 
     onConnected() {
