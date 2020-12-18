@@ -33,13 +33,7 @@ class StayConnectedAgent extends Agent {
     }
 
     onError(err) {
-        // 401 means that the authentication step failed
-        // If you encounter a 401, please check your credentials and configurations
-        if (err && err.code === 401) {
-            return;
-        }
-
-        // Other errors with codes less than 1000 indicate problems with the initial http calls during authentication
+        // Errors with codes less than 1000 indicate problems with the initial HTTP calls during authentication.
         // Since they may occur before authentication is complete, reconnect with a token generation
         if (err && err.code < 1000) {
             this.reconnectWithDelay(false);
