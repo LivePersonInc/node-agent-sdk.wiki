@@ -1,75 +1,169 @@
-Below is an example of recommended best practices for using Node Agent SDK to connect and stay connected to LivePerson Messaging Service.
+It is common for bots to take action on messages.  There are a couple of methods available
+to receive messages.  This guide summarizes the different ways your bot can receive message notifications
+and provides examples of some best practice guidelines to ensure that messages are not missed.
 
-It is important to note that when the Agent object is instantiated it will immediately execute a multi-step connection process, this includes several http requests to generate an authentication token, the SDK then attempts to establish a websocket connection to the messaging service. The example below shows our current recommended best practices for handling any errors that occur during this process.
+The following examples assume that you have connected and [subscribed](https://github.com/LivePersonInc/node-agent-sdk#subscribeexconversations) to receive conversation change notifications.
 
-There are certain situations where generating an authentication token is not necessary and could potentially cause undue burden on LivePerson. The code below shows how to avoid these unnecessary calls.
+The [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents)
+method performs a one time query of all messages that currently exist in the conversation.  This method
+should be used in conjunction with the waiting for a last content event notification or joining the conversation.
+To ensure that your bot receives all message event notifications we recommend using one of the methods
+below.
 
-Please note, this example only addresses connection concerns, please see other examples for information on sending messages, routing conversations, etc.
+### Last Content Notification
 
+The [cqm.ExConversationChangeNotification](https://github.com/LivePersonInc/node-agent-sdk#cqmexconversationchangenotification)
+has a lastContentEventNotification attribute that contains the last content event (if one exists). As we
+will see in an example below, this attribute can be used in conjunction with [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents)
+to avoid missing message notifications.
+
+The last content event attribute can be used to verify that there is at least one messaging event available.
+#### Example 1 - waiting to query available messages until there is at least one available
 ```javascript
-const Agent = require('node-agent-sdk').AgentSDK;
+const conversations = {};
+// connect agent
+agentConnection = new Agent(config);
 
-class StayConnectedAgent extends Agent {
-    constructor(conf) {
-        super(conf);
+// Listen for conversation notification events
+agentConnection.on('cqm.ExConversationChangeNotification', onConversationChangeNotification.bind(this));
 
-        this.conf = conf;
+// Listen for messaging events
+agentConnection.on('ms.MessagingEventNotification', onMsNotification.bind(this));
 
-        this.on('connected', this.onConnected.bind(this));
-
-        this.on('error', this.onError.bind(this));
-
-        this.on('closed', this.onClosed.bind(this));
-    }
-
-    onConnected() {
-        // TODO Make subscriptions, set online, etc
-        // Refer to examples/MyCoolAgent.js for more information
-
-        // Start the keep alive process
-        // all connections to messaging service need to have at least one active request per minute
-        // getClock is a quick no-op to achieve this
-        this._pingClock = setInterval(this.getClock, 30000);
-    }
-
-    onError(err) {
-        // Errors with codes less than 1000 indicate problems with the initial HTTP calls during authentication.
-        // Since they may occur before authentication is complete, reconnect with a token generation
-        if (err && err.code < 1000) {
-            this.reconnectWithDelay(false);
+function onConversationChangeNotification(body) {
+    for (let i = 0; i < body.changes.length; i++) {
+        const change = body.changes[i];
+        const conversationId = change.result.convId;
+        const lastContentEventNotification = change.result.lastContentEventNotification;
+        const hasMessage = Boolean(lastContentEventNotification);
+        if (!conversations.hasOwnProperty(conversationId)) {
+            conversations[conversationId] = {
+                seenMessageSequences: []
+            }
+        }
+        const conversation = conversations[conversationId];
+        const highestSeenMessage = conversation.seenMessageSequences.length;
+        // If there are no messages at the moment, no need to do anything.
+        if (hasMessage) {
+            // If we have missed any notifications (lastContentEvent sequence is greater than the
+            // last seen message sequence by more than 1), we need to query messages to process
+            // the missing ones.
+            if ((lastContentEventNotification.sequence - highestSeenMessage) <= 1) {
+                // This is simply the next message.  Process it.
+                processSingleMessage(lastContentEventNotification, conversation);
+            } else {
+                // We've missed one.  Query for all messages. Be sure to include logic
+                // to handle duplicates.
+                agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
+                    if (e) {
+                        console.error(e);
+                    }
+                });
+            }
         }
     }
+}
 
-    /**
-     * Closed events occur when the websocket connection to the Messaging Service is terminated
-     * The parameter of the event is the close code for the WS connection
-     * it indicates whether or not the authentication token needs to be recreated
-     */
-    onClosed(code) {
-        // Stop the keep alive
-        if (this._pingClock) clearInterval(this._pingClock);
-
-        // reconnect, control reauthentication based on error code
-        switch (code) {
-            // Authentication issue
-            case 4401:
-            case 4407:
-            case 1011:
-                this.reconnectWithDelay(false); // regenerate token
-                break;
-            // Non-authentication issue
-            default:
-                this.reconnectWithDelay(true); // do not regenerate token
-                break;
-        }
+/*
+    Process a single message.  This can come from the last content event or,
+    if some messages were missed, from subscribeMessagingEvents.
+ */
+function processSingleMessage(messageBody, conversation) {
+    // Don't process the message if we've already handled it. 
+    if (!conversation.seenMessageSequences[messageBody.sequence]) {
+        // process the message
+        console.log(`Handling message ${messageBody.sequence} on conversation ${messageBody.conversationId}`);
+        conversation.seenMessageSequences[messageBody.sequence] = true;
     }
+}
 
-
-    reconnectWithDelay(skipTokenGeneration = false) {
-        // attempt reconnect after 10 seconds
-        setTimeout(() => {
-            this.reconnect(skipTokenGeneration);
-        }, 10000);
+/*
+     subscribeMessaging events causes this method to trigger.  The message
+     can contain 1 to many message notifications.  
+ */
+function onMsNotification(body) {
+    const conversationId = body.dialogId;
+    const conversation = conversations[conversationId];
+    for (let i = 0; i < body.changes.length; i++) {
+        processSingleMessage(body.changes[i], conversation);
     }
 }
 ```
+### Joining the conversation
+As mentioned previously, the cqm.ExConversationChangeNotification has a lastContentEventNotification attribute that
+contains the last content event (if one exists). This can be used in place of
+ms.MessagingEventNotification to receive messages.
+
+Messages may have been sent prior to the bot
+receiving its first cqm.ExConversationChangeNotification for a conversation; this is indicated by the
+existence of a lastContentEventNotification with sequence greater than 0. In this case you should call
+subscribeMessagingEvents to request the prior messages, which will arrive via the
+‘ms.MessagingEventNotification’ event.
+
+If you want to receive all publishEvents, in addition to contentEvents, you can add your bot as a
+participant of the conversation.
+
+#### Example 2 - querying the available messages and joining the conversation
+```javascript
+const conversations = {};
+// connect agent
+agentConnection = new Agent(config);
+
+// Listen for conversation notification events
+agentConnection.on('cqm.ExConversationChangeNotification', onConversationChangeNotification.bind(this));
+
+// Listen for messaging events
+agentConnection.on('ms.MessagingEventNotification', onMsNotification.bind(this));
+
+function onMsNotification(body) {
+    // implement logic for handling message event notifications
+}
+
+function onConversationChangeNotification(body) {
+    for (let i = 0; i < body.changes.length; i++) {
+        const change = body.changes[i];
+        const conversationId = change.result.convId;
+        const hasMessage = Boolean(change.result.lastContentEventNotification);
+        if (!conversations.hasOwnProperty(conversationId)) {
+            conversations[conversationId] = {
+                subscribedMs: false,
+                botJoined: false
+            }
+        }
+        const conversation = conversations[conversationId];
+        // Join the conversation if we haven't joined previously
+        if (!conversation.botJoined) {
+            conversation.botJoined = true;
+            agentConnection.updateConversationField({
+                'conversationId': conversationId,
+                'conversationField': [{
+                    'field': 'ParticipantsChange',
+                    'type': 'ADD',
+                    'role': 'MANAGER'
+                }]
+            }, (e, resp) => {
+                if (e) { console.error(e) }
+                console.log(resp)
+            });
+
+            // If the lastContentEventNotification sequence is greater than zero that means that at 
+            // least one message has been sent before we joined the conversation 
+            // and we need to call subscribeMessagingEvents to get the prior notifications.
+            if (
+                hasMessage &&
+                !conversation.subscribedMs &&
+                change.result.lastContentEventNotification.sequence > 0) {
+                agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
+                    if (e) {
+                        console.error(e);
+                    }
+                });
+                conversation.subscribedMs = true;
+            }
+        }
+    }
+}
+```
+
+
+
