@@ -20,7 +20,9 @@ To ensure that your bot receives all message event notifications we recommend us
 ## Method 1: Joining the conversation as a participant
 
 The simplest way to get messages on a conversation is to join it as a participant, this will ensure your bot will receive all future messages on the conversation. However, sometimes the bot needs to know about all previously received messages. As mentioned above, these can be gotten by executing a subscribeMessagingEvents request, after which the messages will arrive via the
-‘ms.MessagingEventNotification’ event. To avoid race conditions, it is recommended that the bot should wait until receiving a cqm.ExConversationChangeNotification with a lastContentEventNotification with sequence greater than 0.
+‘ms.MessagingEventNotification’ event.
+
+To avoid race conditions, it is recommended that the bot should wait until receiving a cqm.ExConversationChangeNotification with a lastContentEventNotification with sequence greater than 0.
 
 #### Example 1 - querying the available messages and joining the conversation
 ```javascript
@@ -95,11 +97,13 @@ function onConversationChangeNotification(body) {
 ## Method 2: Messages Without Joining the Conversation
 
 The [cqm.ExConversationChangeNotification](https://github.com/LivePersonInc/node-agent-sdk#cqmexconversationchangenotification)
-has a lastContentEventNotification attribute that contains the last content event (if one exists), and can be used to verify that there is at least one messaging event available. As we
-will see in an example below, this attribute can be used in conjunction with [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents)
-to avoid missing message notifications.
+has a lastContentEventNotification attribute that contains the last content event (if one exists) and in example #1 it was shown how it can be used to verify that there is at least one messaging event available.
 
 In this method, the bot is not required to join a conversation as a participant, as all messages are received through conversation notifications and through calling subscribeMessagingEvents to get older messages. This is useful in situations where the bot does not need to perform other actions on the conversation.
+
+As we
+will see in an example below, this attribute can be used in conjunction with [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents)
+to avoid missing message notifications.
 
 #### Example 2 - waiting to query available messages until there is at least one available
 ```javascript
