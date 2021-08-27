@@ -18,18 +18,9 @@ request, which performs a one time query of all messages that currently exist in
 To ensure that your bot receives all message event notifications we recommend using one of the methods below. The following examples assume that you have connected and to receive conversation change notifications.
 
 ## Method 1: Joining the conversation as a participant
-As mentioned previously, the cqm.ExConversationChangeNotification has a lastContentEventNotification attribute that
-contains the last content event (if one exists). This can be used in place of
-ms.MessagingEventNotification to receive messages.
 
-Messages may have been sent prior to the bot
-receiving its first cqm.ExConversationChangeNotification for a conversation; this is indicated by the
-existence of a lastContentEventNotification with sequence greater than 0. In this case you should call
-subscribeMessagingEvents to request the prior messages, which will arrive via the
-‘ms.MessagingEventNotification’ event.
-
-If you want to receive all publishEvents, in addition to contentEvents, you can add your bot as a
-participant of the conversation.
+The simplest way to get messages on a conversation is to join it as a participant, this will ensure your bot will receive all future messages on the conversation. However, sometimes the bot needs to know about all previously received messages. As mentioned above, these can be gotten by executing a subscribeMessagingEvents request, after which the messages will arrive via the
+‘ms.MessagingEventNotification’ event. To avoid race conditions, it is recommended that the bot should wait until receiving a cqm.ExConversationChangeNotification with a lastContentEventNotification with sequence greater than 0.
 
 #### Example 1 - querying the available messages and joining the conversation
 ```javascript
