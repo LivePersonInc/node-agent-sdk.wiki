@@ -42,14 +42,21 @@ function onConversationChangeNotification(body) {
     for (let i = 0; i < body.changes.length; i++) {
         const change = body.changes[i];
         const conversationId = change.result.convId;
+
+        // determine if the conversation already has a content event that has already processed
         const hasMessage = Boolean(change.result.lastContentEventNotification);
+        
+        // create an object to track the conversation (if it doesn't already exist)
         if (!conversations.hasOwnProperty(conversationId)) {
             conversations[conversationId] = {
                 subscribedMs: false,
                 botJoined: false
             }
         }
+
+        // get the conversation state object
         const conversation = conversations[conversationId];
+
         // Join the conversation if we haven't joined previously
         if (!conversation.botJoined) {
             conversation.botJoined = true;
