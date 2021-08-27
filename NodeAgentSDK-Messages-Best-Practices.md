@@ -169,9 +169,11 @@ function onConversationChangeNotification(body) {
 function processSingleMessage(messageBody, conversation) {
     // Don't process the message if we've already handled it. 
     if (!conversation.seenMessageSequences[messageBody.sequence]) {
+        conversation.seenMessageSequences[messageBody.sequence] = true;
+
         // process the message
         console.log(`Handling message ${messageBody.sequence} on conversation ${messageBody.conversationId}`);
-        conversation.seenMessageSequences[messageBody.sequence] = true;
+        // --- INSERT CUSTOM BOT CODE TO HANDLE MESSAGES HERE ---
     }
 }
 
