@@ -2,9 +2,7 @@ This guide summarizes the different ways your bot can receive message notificati
 
 There are two types of notifications that bots will receive from UMS:
 
-1. Message notifications "ms.MessagingEventNotification", which are sent anytime a new publishEvent request completes successfully. These require that the bot has joined the conversation as a participant, either by accepting a ring, or by requesting to join through a updateConverationField request. Once added as a participant, the bot will get any messages published to the conversation in the future, until it is removed as a participant.
-
-> To get previous messages the bot can use the [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents)
+1. Message notifications "ms.MessagingEventNotification", which are sent anytime a new publishEvent request completes successfully. These require that the bot has joined the conversation as a participant, either by accepting a ring, or by requesting to join through a updateConverationField request. Once added as a participant, the bot will get any messages published to the conversation in the future, until it is removed as a participant.To get previous messages the bot can use the [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents)
 request, which performs a one time query of all messages that currently exist in the conversation and emits them as "ms.MessagingEventNotification" events.
 
 2. Conversation state updates "cqm.ExConversationChangeNotification", which are sent anytime a conversation's state changes, including when a new message is sent. These require that the bot creates a subscription as described [here](https://github.com/LivePersonInc/node-agent-sdk#subscribeexconversations).
