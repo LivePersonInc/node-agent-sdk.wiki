@@ -17,7 +17,84 @@ request, which performs a one time query of all messages that currently exist in
 
 To ensure that your bot receives all message event notifications we recommend using one of the methods below. The following examples assume that you have connected and to receive conversation change notifications.
 
-## Method 1: Messages Without Joining the Conversation
+## Method 1: Joining the conversation as a participant
+As mentioned previously, the cqm.ExConversationChangeNotification has a lastContentEventNotification attribute that
+contains the last content event (if one exists). This can be used in place of
+ms.MessagingEventNotification to receive messages.
+
+Messages may have been sent prior to the bot
+receiving its first cqm.ExConversationChangeNotification for a conversation; this is indicated by the
+existence of a lastContentEventNotification with sequence greater than 0. In this case you should call
+subscribeMessagingEvents to request the prior messages, which will arrive via the
+‘ms.MessagingEventNotification’ event.
+
+If you want to receive all publishEvents, in addition to contentEvents, you can add your bot as a
+participant of the conversation.
+
+#### Example 1 - querying the available messages and joining the conversation
+```javascript
+const conversations = {};
+// connect agent
+agentConnection = new Agent(config);
+
+// Listen for conversation notification events
+agentConnection.on('cqm.ExConversationChangeNotification', onConversationChangeNotification.bind(this));
+
+// Listen for messaging events
+agentConnection.on('ms.MessagingEventNotification', onMsNotification.bind(this));
+
+function onMsNotification(body) {
+    // implement logic for handling message event notifications
+}
+
+function onConversationChangeNotification(body) {
+    for (let i = 0; i < body.changes.length; i++) {
+        const change = body.changes[i];
+        const conversationId = change.result.convId;
+        const hasMessage = Boolean(change.result.lastContentEventNotification);
+        if (!conversations.hasOwnProperty(conversationId)) {
+            conversations[conversationId] = {
+                subscribedMs: false,
+                botJoined: false
+            }
+        }
+        const conversation = conversations[conversationId];
+        // Join the conversation if we haven't joined previously
+        if (!conversation.botJoined) {
+            conversation.botJoined = true;
+            agentConnection.updateConversationField({
+                'conversationId': conversationId,
+                'conversationField': [{
+                    'field': 'ParticipantsChange',
+                    'type': 'ADD',
+                    'role': 'MANAGER'
+                }]
+            }, (e, resp) => {
+                if (e) { console.error(e) }
+                console.log(resp)
+            });
+
+            // If the lastContentEventNotification sequence is greater than zero that means that at 
+            // least one message has been sent before we joined the conversation 
+            // and we need to call subscribeMessagingEvents to get the prior notifications.
+            if (
+                hasMessage &&
+                !conversation.subscribedMs &&
+                change.result.lastContentEventNotification.sequence > 0) {
+                agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
+                    if (e) {
+                        console.error(e);
+                    }
+                });
+                conversation.subscribedMs = true;
+            }
+        }
+    }
+}
+```
+
+
+## Method 2: Messages Without Joining the Conversation
 
 The [cqm.ExConversationChangeNotification](https://github.com/LivePersonInc/node-agent-sdk#cqmexconversationchangenotification)
 has a lastContentEventNotification attribute that contains the last content event (if one exists), and can be used to verify that there is at least one messaging event available. As we
@@ -26,7 +103,7 @@ to avoid missing message notifications.
 
 In this method, the bot is not required to join a conversation as a participant, as all messages are received through conversation notifications and through calling subscribeMessagingEvents to get older messages. This is useful in situations where the bot does not need to perform other actions on the conversation.
 
-#### Example 1 - waiting to query available messages until there is at least one available
+#### Example 2 - waiting to query available messages until there is at least one available
 ```javascript
 const conversations = {};
 // connect agent
@@ -97,81 +174,7 @@ function onMsNotification(body) {
     }
 }
 ```
-## Method 2: Joining the conversation
-As mentioned previously, the cqm.ExConversationChangeNotification has a lastContentEventNotification attribute that
-contains the last content event (if one exists). This can be used in place of
-ms.MessagingEventNotification to receive messages.
 
-Messages may have been sent prior to the bot
-receiving its first cqm.ExConversationChangeNotification for a conversation; this is indicated by the
-existence of a lastContentEventNotification with sequence greater than 0. In this case you should call
-subscribeMessagingEvents to request the prior messages, which will arrive via the
-‘ms.MessagingEventNotification’ event.
-
-If you want to receive all publishEvents, in addition to contentEvents, you can add your bot as a
-participant of the conversation.
-
-#### Example 2 - querying the available messages and joining the conversation
-```javascript
-const conversations = {};
-// connect agent
-agentConnection = new Agent(config);
-
-// Listen for conversation notification events
-agentConnection.on('cqm.ExConversationChangeNotification', onConversationChangeNotification.bind(this));
-
-// Listen for messaging events
-agentConnection.on('ms.MessagingEventNotification', onMsNotification.bind(this));
-
-function onMsNotification(body) {
-    // implement logic for handling message event notifications
-}
-
-function onConversationChangeNotification(body) {
-    for (let i = 0; i < body.changes.length; i++) {
-        const change = body.changes[i];
-        const conversationId = change.result.convId;
-        const hasMessage = Boolean(change.result.lastContentEventNotification);
-        if (!conversations.hasOwnProperty(conversationId)) {
-            conversations[conversationId] = {
-                subscribedMs: false,
-                botJoined: false
-            }
-        }
-        const conversation = conversations[conversationId];
-        // Join the conversation if we haven't joined previously
-        if (!conversation.botJoined) {
-            conversation.botJoined = true;
-            agentConnection.updateConversationField({
-                'conversationId': conversationId,
-                'conversationField': [{
-                    'field': 'ParticipantsChange',
-                    'type': 'ADD',
-                    'role': 'MANAGER'
-                }]
-            }, (e, resp) => {
-                if (e) { console.error(e) }
-                console.log(resp)
-            });
-
-            // If the lastContentEventNotification sequence is greater than zero that means that at 
-            // least one message has been sent before we joined the conversation 
-            // and we need to call subscribeMessagingEvents to get the prior notifications.
-            if (
-                hasMessage &&
-                !conversation.subscribedMs &&
-                change.result.lastContentEventNotification.sequence > 0) {
-                agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
-                    if (e) {
-                        console.error(e);
-                    }
-                });
-                conversation.subscribedMs = true;
-            }
-        }
-    }
-}
-```
 
 
 
