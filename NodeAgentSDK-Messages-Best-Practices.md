@@ -24,6 +24,8 @@ has a lastContentEventNotification attribute that contains the last content even
 will see in an example below, this attribute can be used in conjunction with [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents)
 to avoid missing message notifications.
 
+In this method, the bot is not required to join a conversation as a participant, as all messages are received through conversation notifications and through calling subscribeMessagingEvents to get older messages. This is useful in situations where the bot does not need to perform other actions on the conversation.
+
 #### Example 1 - waiting to query available messages until there is at least one available
 ```javascript
 const conversations = {};
