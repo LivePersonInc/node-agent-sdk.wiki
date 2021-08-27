@@ -17,10 +17,10 @@ request, which performs a one time query of all messages that currently exist in
 
 To ensure that your bot receives all message event notifications we recommend using one of the methods below. The following examples assume that you have connected and to receive conversation change notifications.
 
-## Method 1: Last Content Notification
+## Method 1: Messages Without Joining the Conversation
 
 The [cqm.ExConversationChangeNotification](https://github.com/LivePersonInc/node-agent-sdk#cqmexconversationchangenotification)
-has a lastContentEventNotification attribute that contains the last content event if one exists, and can be used to verify that there is at least one messaging event available. As we
+has a lastContentEventNotification attribute that contains the last content event (if one exists), and can be used to verify that there is at least one messaging event available. As we
 will see in an example below, this attribute can be used in conjunction with [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents)
 to avoid missing message notifications.
 
