@@ -140,7 +140,9 @@ function onConversationChangeNotification(body) {
             // last seen message sequence by more than 1), we need to query messages to process
             // the missing ones.
 
-            if (maxProcessedMessageSequence < lastContentEventNotification.sequence - 1 && !conversation.queryMessagesCalled) {
+            if (maxProcessedMessageSequence < lastContentEventNotification.sequence - 1
+                && !conversation.queryMessagesCalled) {
+
                 conversation.queryMessagesCalled = true; // make sure we don't query twice
 
                 // We've missed one.  Query for all messages.
