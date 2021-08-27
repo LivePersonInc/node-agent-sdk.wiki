@@ -1,14 +1,19 @@
-It is common for bots to take action on messages.  There are a couple of methods available
-to receive messages.  This guide summarizes the different ways your bot can receive message notifications
-and provides examples of some best practice guidelines to ensure that messages are not missed.
+This guide summarizes the different ways your bot can receive message notifications and provides examples of some best practice guidelines to ensure that messages are not missed.
 
-The following examples assume that you have connected and [subscribed](https://github.com/LivePersonInc/node-agent-sdk#subscribeexconversations) to receive conversation change notifications.
+There are two types of notifications that bots will receive from UMS:
 
-The [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents)
-method performs a one time query of all messages that currently exist in the conversation.  This method
-should be used in conjunction with the waiting for a last content event notification or joining the conversation.
-To ensure that your bot receives all message event notifications we recommend using one of the methods
-below.
+1. Message notifications "ms.MessagingEventNotification", which are sent anytime a new publishEvent request completes successfully. These require that the bot has joined the conversation as a participant, either by accepting a ring, or by requesting to join through a updateConverationField request. Once added as a participant, the bot will get any messages published to the conversation in the future, until it is removed as a participant.
+
+To get previous messages the bot can use the [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents)
+request, which performs a one time query of all messages that currently exist in the conversation and emits them as "ms.MessagingEventNotification" events.
+
+2. Conversation state updates "cqm.ExConversationChangeNotification", which are sent anytime a conversation's state changes, including when a new message is sent. These require that the bot creates a subscription as described [here](https://github.com/LivePersonInc/node-agent-sdk#subscribeexconversations).
+
+If a conversation has already had a message notification, the conversation state will contain the most recent message in the attribute "lastContentEventNotification".
+
+***
+
+To ensure that your bot receives all message event notifications we recommend using one of the methods below. The following examples assume that you have connected and to receive conversation change notifications.
 
 ### Last Content Notification
 
