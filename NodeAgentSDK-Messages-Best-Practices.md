@@ -22,9 +22,9 @@ To ensure that your bot receives all message event notifications we recommend us
 The simplest way to get messages on a conversation is to join it as a participant, this will ensure your bot will receive all future messages on the conversation. However, sometimes the bot needs to know about all previously received messages. As mentioned above, these can be gotten by executing a subscribeMessagingEvents request, after which the messages will arrive via the
 ‘ms.MessagingEventNotification’ event.
 
-To avoid race conditions, it is recommended that the bot should wait until receiving a cqm.ExConversationChangeNotification with a lastContentEventNotification.
+To avoid race conditions, it is recommended that the bot should wait until after it has joined the conversation OR until it has received a cqm.ExConversationChangeNotification with a lastContentEventNotification.
 
-#### Example 1 - querying the available messages and joining the conversation
+#### Example 1 - querying the available messages and joining the conversation (assumes that bot is no joining via ring)
 ```javascript
 const conversations = {};
 // connect agent
@@ -71,23 +71,14 @@ function onConversationChangeNotification(body) {
                 }]
             }, (e, resp) => {
                 if (e) { console.error(e) }
-                console.log(resp)
+                else {
+                    // we can now safely query the messages
+                    // the result of this request will be returned as 'ms.MessagingEventNotification' events
+                    agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
+                        if (e) { console.error(e); }
+                    });
+                }
             });
-
-            // If the lastContentEventNotification sequence is greater than zero that means that at 
-            // least one message has been sent before we joined the conversation 
-            // and we need to call subscribeMessagingEvents to get the prior notifications.
-            if (
-                hasMessage &&
-                !conversation.subscribedMs &&
-                change.result.lastContentEventNotification.sequence > 0) {
-                agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
-                    if (e) {
-                        console.error(e);
-                    }
-                });
-                conversation.subscribedMs = true;
-            }
         }
     }
 }
