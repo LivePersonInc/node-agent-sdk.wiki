@@ -125,28 +125,37 @@ function onConversationChangeNotification(body) {
         const hasMessage = Boolean(lastContentEventNotification);
         if (!conversations.hasOwnProperty(conversationId)) {
             conversations[conversationId] = {
-                seenMessageSequences: []
+                seenMessageSequences: [],
+                queryMessagesCalled: false
             }
         }
         const conversation = conversations[conversationId];
-        const highestSeenMessage = conversation.seenMessageSequences.length;
+
+        // determine the last message sequence that was processed
+        const maxProcessedMessageSequence = conversation.seenMessageSequences.length - 1;
+
         // If there are no messages at the moment, no need to do anything.
         if (hasMessage) {
             // If we have missed any notifications (lastContentEvent sequence is greater than the
             // last seen message sequence by more than 1), we need to query messages to process
             // the missing ones.
-            if ((lastContentEventNotification.sequence - highestSeenMessage) <= 1) {
-                // This is simply the next message.  Process it.
-                processSingleMessage(lastContentEventNotification, conversation);
-            } else {
-                // We've missed one.  Query for all messages. Be sure to include logic
-                // to handle duplicates.
+
+            if (maxProcessedMessageSequence < lastContentEventNotification.sequence - 1 && !conversation.queryMessagesCalled) {
+                conversation.queryMessagesCalled = true; // make sure we don't query twice
+
+                // We've missed one.  Query for all messages.
+                // results to this this request will return through 'ms.MessagingEventNotification' event
                 agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
                     if (e) {
                         console.error(e);
                     }
                 });
             }
+
+            else if (lastContentEventNotification.sequence > maxProcessedMessageSequence) {
+                // This is simply the next message.  Process it.
+                processSingleMessage(lastContentEventNotification, conversation);
+            } 
         }
     }
 }
