@@ -90,11 +90,7 @@ function onConversationChangeNotification(body) {
 The [cqm.ExConversationChangeNotification](https://github.com/LivePersonInc/node-agent-sdk#cqmexconversationchangenotification)
 has a lastContentEventNotification attribute that contains the last content event (if one exists) and in example #1 it was shown how it can be used to verify that there is at least one messaging event available.
 
-In this method, the bot is not required to join a conversation as a participant, as all messages are received through conversation notifications and through calling subscribeMessagingEvents to get older messages. This is useful in situations where the bot does not need to perform other actions on the conversation.
-
-As we
-will see in an example below, this attribute can be used in conjunction with [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents)
-to avoid missing message notifications.
+In this method, the bot is not required to join a conversation as a participant, as all messages are received through conversation notifications and through calling [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents) to get older messages. This is useful in situations where the bot does not need to perform other actions on the conversation.
 
 #### Example 2 - waiting to query available messages until there is at least one available
 ```javascript
