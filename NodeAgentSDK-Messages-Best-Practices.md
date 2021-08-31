@@ -93,6 +93,8 @@ has a lastContentEventNotification attribute that contains the last content even
 In this method, the bot is not required to join a conversation as a participant, as all messages are received through conversation notifications and through calling [subscribeMessagingEvents](https://github.com/LivePersonInc/node-agent-sdk#subscribemessagingevents) to get older messages. This is useful in situations where the bot does not need to perform other actions on the conversation which require it to be a participant, like sending a message or performing a transfer.
 
 #### Example 2 - waiting to query available messages until there is at least one available
+In this example, the bot will join any conversation for which it receives a notification. It will attempt to call subscribeMessagingEvents if it believes that it may have missed a message. It prevents messages from with the same sequence from being processed in processSingleMessage by keeping track of all messages that have been seen.
+
 ```javascript
 const conversations = {};
 // connect agent
@@ -108,14 +110,20 @@ function onConversationChangeNotification(body) {
     for (let i = 0; i < body.changes.length; i++) {
         const change = body.changes[i];
         const conversationId = change.result.convId;
+
+        // determine if notification indicates a previously received message
         const lastContentEventNotification = change.result.lastContentEventNotification;
         const hasMessage = Boolean(lastContentEventNotification);
+
+        // create the conversation state if it doesn't already exist
         if (!conversations.hasOwnProperty(conversationId)) {
             conversations[conversationId] = {
                 seenMessageSequences: [],
                 queryMessagesCalled: false
             }
         }
+
+        // load conversation state
         const conversation = conversations[conversationId];
 
         // determine the last message sequence that was processed
