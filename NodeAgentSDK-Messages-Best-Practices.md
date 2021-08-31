@@ -22,7 +22,7 @@ To ensure that your bot receives all message event notifications we recommend us
 The simplest way to get messages on a conversation is to join it as a participant, this will ensure your bot will receive all future messages on the conversation. However, sometimes the bot needs to know about all previously received messages. As mentioned above, these can be gotten by executing a subscribeMessagingEvents request, after which the messages will arrive via the
 ‘ms.MessagingEventNotification’ event.
 
-To avoid race conditions, it is recommended that the bot should wait until after it has joined the conversation OR until it has received a cqm.ExConversationChangeNotification with a lastContentEventNotification.
+To avoid race conditions, it is recommended that the bot should wait to "subscribeMessagingEvents" until after it has joined the conversation OR until it has received a cqm.ExConversationChangeNotification with a lastContentEventNotification. If the request is made sooner, there is a chance that a message will be sent in the period between the initial notification and the time that the bot has fully joined the conversation, thus the bot will never receive notification about that message.
 
 #### Example 1 - querying the available messages and joining the conversation (assumes that bot is no joining via ring)
 ```javascript
