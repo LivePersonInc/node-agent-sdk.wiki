@@ -123,10 +123,10 @@ function onConversationChangeNotification(body) {
 
         // If there are no messages at the moment, no need to do anything.
         if (hasMessage) {
-            // If we have missed any notifications (lastContentEvent sequence is greater than the
-            // last seen message sequence by more than 1), we need to query messages to process
-            // the missing ones.
 
+            // If we have missed any notifications:
+            // (lastContentEvent sequence is greater than the last seen message sequence by more than 1),
+            // then we need to query messages to process the missing ones.
             if (lastContentEventNotification.sequence - maxProcessedMessageSequence > 1
                 && !conversation.queryMessagesCalled) {
 
@@ -135,9 +135,7 @@ function onConversationChangeNotification(body) {
                 // We've missed one.  Query for all messages.
                 // results to this this request will return through 'ms.MessagingEventNotification' event
                 agentConnection.subscribeMessagingEvents({dialogId: conversationId}, (e) => {
-                    if (e) {
-                        console.error(e);
-                    }
+                    if (e) { console.error(e); }
                 });
             }
 
@@ -146,6 +144,18 @@ function onConversationChangeNotification(body) {
                 processSingleMessage(lastContentEventNotification, conversation);
             } 
         }
+    }
+}
+
+/*
+     subscribeMessaging events causes this method to trigger.
+     The message can contain 1 to many message notifications.  
+ */
+function onMsNotification(body) {
+    const conversationId = body.dialogId;
+    const conversation = conversations[conversationId];
+    for (let i = 0; i < body.changes.length; i++) {
+        processSingleMessage(body.changes[i], conversation);
     }
 }
 
@@ -161,18 +171,6 @@ function processSingleMessage(messageBody, conversation) {
         // process the message
         console.log(`Handling message ${messageBody.sequence} on conversation ${messageBody.conversationId}`);
         // --- INSERT CUSTOM BOT CODE TO HANDLE MESSAGES HERE ---
-    }
-}
-
-/*
-     subscribeMessaging events causes this method to trigger.  The message
-     can contain 1 to many message notifications.  
- */
-function onMsNotification(body) {
-    const conversationId = body.dialogId;
-    const conversation = conversations[conversationId];
-    for (let i = 0; i < body.changes.length; i++) {
-        processSingleMessage(body.changes[i], conversation);
     }
 }
 ```
